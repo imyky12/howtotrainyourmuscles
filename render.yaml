@@ -3,7 +3,7 @@ services:
   - type: web
     name: train-your-muscles
     runtime: node
-    plan: starter            # the free plan sleeps when idle: a 30-60 s first load, bad for visitors and for Google
+    plan: free               # sleeps after 15 min idle (30-60 s first load); switch to starter for always-on
     region: singapore        # closest to India; change to oregon/frankfurt if most visitors are elsewhere
     branch: claude/muscle-house
     autoDeploy: true         # every merge to the branch above goes live
