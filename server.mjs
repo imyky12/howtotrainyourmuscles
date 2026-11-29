@@ -1,7 +1,7 @@
 // Train Your Muscles server: serves site/ and the AI coach endpoints.
-//   Cerebras (fast inference) writes everything the coach says: plans, answers, greetings.
+//   A fast chat model (Cerebras or Groq, see AI_URL) writes everything the coach says: plans, answers, greetings.
 //   OpenAI Decisions (optional) makes the bounded calls: which mistake matches, is it a medical red flag, which body area.
-// Keys come from .env (CEREBRAS_API_KEY, OPENAI_API_KEY) and never reach the browser.
+// Keys come from .env or the host's environment (AI_API_KEY, OPENAI_API_KEY) and never reach the browser.
 // Run: node server.mjs   (then open http://localhost:8767)
 import {createServer} from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
@@ -13,8 +13,37 @@ import {fileURLToPath} from 'node:url';
 const ROOT = dirname(fileURLToPath(import.meta.url)), SITE = join(ROOT, 'site');
 try { process.loadEnvFile(join(ROOT, '.env')); } catch {}
 const PORT = +process.env.PORT || 8767;
-const CB = {key: process.env.CEREBRAS_API_KEY, model: process.env.CEREBRAS_MODEL || 'gpt-oss-120b',
-  url: process.env.CEREBRAS_URL || 'https://api.cerebras.ai/v1/chat/completions', effort: process.env.CEREBRAS_REASONING ?? 'low'};
+// the model that writes what the coach says: any OpenAI-compatible chat-completions API with strict JSON-schema output.
+// Cerebras by default; Groq's free tier works with AI_URL=https://api.groq.com/openai/v1/chat/completions, AI_MODEL=openai/gpt-oss-120b.
+// (The older CEREBRAS_* names still work.)
+const env = (...names) => names.map(n => process.env[n]).find(v => v !== undefined && v !== '');
+const CB = {key: env('AI_API_KEY', 'CEREBRAS_API_KEY'), model: env('AI_MODEL', 'CEREBRAS_MODEL') || 'gpt-oss-120b',
+  url: env('AI_URL', 'CEREBRAS_URL') || 'https://api.cerebras.ai/v1/chat/completions', effort: env('AI_REASONING', 'CEREBRAS_REASONING') ?? 'low'};
+CB.name = (() => { try { return new URL(CB.url).hostname.replace(/^api\./, '').split('.')[0]; } catch { return 'ai'; } })(); // "groq", "cerebras"
+// limits, so a public site can't drain the quota (or the bill): per visitor per minute and per day, and one cap for the whole
+// site per day (UTC), which holds even if someone dodges the per-visitor limits. Counted in memory: a restart starts over.
+const LIM = {perMin: +env('AI_PER_MINUTE') || 6, perDay: +env('AI_PER_VISITOR_DAY') || 40, perSite: +env('AI_DAILY_CAP') || 600};
+const USE = {day: '', site: 0, who: new Map()};
+function clientIp(req) {
+  // behind Render's proxy (Cloudflare in front): cf-connecting-ip is set by Cloudflare; x-forwarded-for's first entry otherwise
+  return String(req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '?').trim();
+}
+function allowAI(req) {
+  const day = new Date().toISOString().slice(0, 10), now = Date.now();
+  if (USE.day !== day) { USE.day = day; USE.site = 0; USE.who.clear(); }
+  if (USE.site >= LIM.perSite) return 'site';
+  const ip = clientIp(req), u = USE.who.get(ip) || {n: 0, recent: []};
+  u.recent = u.recent.filter(t => now - t < 60e3);
+  if (u.n >= LIM.perDay) return 'day';
+  if (u.recent.length >= LIM.perMin) return 'minute';
+  u.n++; u.recent.push(now); USE.who.set(ip, u); USE.site++;
+  if (USE.site === LIM.perSite) console.warn(`[limits] daily cap of ${LIM.perSite} coach calls reached; the coach rests until midnight UTC`);
+  return null;
+}
+const LIMIT_SAY = {
+  minute: 'Easy, champ. That’s a lot of questions in a minute. Give me a moment, then ask again.',
+  day: 'That’s all my coaching for you today. Train with the steps and mistakes on screen, and come back tomorrow.',
+  site: 'I’ve coached a full gym today and my voice is gone. Use the steps and mistakes on screen; I’m back tomorrow.'};
 const OD = {key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_DECISIONS_MODEL || 'gpt-6-luna',
   url: process.env.OPENAI_DECISIONS_URL || 'https://api.openai.com/v1/decisions', off: process.env.OPENAI_DECISIONS === 'off', dead: false};
 const AREAS = ['none', 'knee', 'lower_back', 'shoulder', 'elbow', 'wrist', 'neck', 'hip', 'ankle'];
@@ -41,7 +70,7 @@ const fail = (status, msg) => Object.assign(new Error(redact(msg)), {status});
 
 // one Cerebras chat completion whose answer must match `schema` (strict structured output)
 async function cerebras(tag, system, user, schema, max = 900) {
-  if (!CB.key) throw fail(503, 'CEREBRAS_API_KEY is not set');
+  if (!CB.key) throw fail(503, 'AI_API_KEY is not set');
   const body = {model: CB.model, max_completion_tokens: max, temperature: 0.4,
     messages: [{role: 'system', content: system}, {role: 'user', content: user}],
     response_format: {type: 'json_schema', json_schema: {name: tag, strict: true, schema}}};
@@ -54,18 +83,19 @@ async function cerebras(tag, system, user, schema, max = 900) {
     const rl = ['x-ratelimit-limit-requests-minute', 'x-ratelimit-remaining-requests-minute', 'x-ratelimit-reset-requests-minute', 'retry-after']
       .map(h => r.headers.get(h) && `${h.replace('x-ratelimit-', '')}=${r.headers.get(h)}`).filter(Boolean).join(' ');
     const wait = Math.min(8, +r.headers.get('retry-after') || 1.5 * (i + 1));
-    console.warn(`[cerebras] ${tag} rate-limited (${rl || 'no limit headers'}), retrying in ${wait} s`);
+    console.warn(`[${CB.name}] ${tag} rate-limited (${rl || 'no limit headers'}), retrying in ${wait} s`);
     await r.text(); await new Promise(res => setTimeout(res, wait * 1000));
     r = await post(CB.url, CB.key, body, 25000);
   }
-  if (!r.ok) throw fail(502, `Cerebras ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  if (r.status === 429) { console.warn(`[${CB.name}] ${tag} still rate-limited: the provider quota is used up for now`); await r.text(); throw fail(429, 'provider quota'); }
+  if (!r.ok) throw fail(502, `${CB.name} ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), ms = performance.now() - t0;
-  let out; try { out = JSON.parse(j.choices?.[0]?.message?.content || ''); } catch { throw fail(502, 'Cerebras returned no JSON'); }
+  let out; try { out = JSON.parse(j.choices?.[0]?.message?.content || ''); } catch { throw fail(502, CB.name + ' returned no JSON'); }
   const tokens = j.usage?.completion_tokens || 0, gen = j.time_info?.completion_time || ms / 1000;
   // ms: the round trip from this server; modelMs: Cerebras's own time for the request (queue + prompt + generation)
   const meta = {model: j.model || CB.model, ms: Math.round(ms), tokens, tps: tokens && gen ? Math.round(tokens / gen) : null,
     modelMs: j.time_info?.total_time ? Math.round(j.time_info.total_time * 1000) : null};
-  console.log(`[cerebras] ${tag} ${meta.ms} ms round trip${meta.modelMs ? ', ' + meta.modelMs + ' ms at Cerebras' : ''}, ${tokens} tokens${meta.tps ? ', ' + meta.tps + ' tok/s' : ''}`);
+  console.log(`[${CB.name}] ${tag} ${meta.ms} ms round trip${meta.modelMs ? ', ' + meta.modelMs + ' ms at ' + CB.name : ''}, ${tokens} tokens${meta.tps ? ', ' + meta.tps + ' tok/s' : ''}`);
   return {out, meta};
 }
 
@@ -310,6 +340,9 @@ createServer(async (req, res) => {
       return send(res, 200, {cerebras: !!CB.key, model: CB.model, decisions: !!(OD.key && !OD.off && !OD.dead), decisionsModel: OD.model});
     if (API[url.pathname]) {
       if (req.method !== 'POST') return send(res, 405, {error: 'POST only'});
+      if (!CB.key) return send(res, 503, {error: 'AI_API_KEY is not set'});
+      const over = allowAI(req);
+      if (over) return send(res, 429, {error: 'limit', limit: over, say: LIMIT_SAY[over]});
       return send(res, 200, await API[url.pathname](await readJson(req)));
     }
     // clean addresses: /exercises/bench-press is site/exercises/bench-press.html; a trailing slash or .html redirects to that one spelling
@@ -327,12 +360,13 @@ createServer(async (req, res) => {
     }
     if (!url.pathname.startsWith('/api/')) return send(res, 500, 'server error', 'text/plain');
     console.warn('[api]', url.pathname, e.message);
+    if (e.status === 429) return send(res, 429, {error: 'limit', limit: 'site', say: LIMIT_SAY.site}); // the provider's own quota ran out
     send(res, e.status || 500, {error: e.message});
   }
 }).listen(PORT, () => {
   console.log(`Train Your Muscles on http://localhost:${PORT}`);
-  console.log(CB.key ? `  coach: Cerebras ${CB.model}` : '  coach: off (set CEREBRAS_API_KEY in .env)');
-  console.log(OD.key && !OD.off ? `  decisions: OpenAI ${OD.model}` : '  decisions: Cerebras makes the calls (set OPENAI_API_KEY to use OpenAI Decisions)');
+  console.log(CB.key ? `  coach: ${CB.name} ${CB.model}, at most ${LIM.perMin}/min and ${LIM.perDay}/day per visitor, ${LIM.perSite}/day in all` : '  coach: off (set AI_API_KEY)');
+  console.log(OD.key && !OD.off ? `  decisions: OpenAI ${OD.model}` : `  decisions: ${CB.name} makes the calls (set OPENAI_API_KEY to use OpenAI Decisions)`);
   // the first Decisions call of a run is slow (connection and model warm-up): make it now, not on the first question
   decide('Warm-up.', [{type: 'predicate', name: 'warm', instructions: 'The text says warm-up.'}]);
 });

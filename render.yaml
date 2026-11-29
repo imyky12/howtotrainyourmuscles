@@ -17,14 +17,20 @@ services:
         value: trainyourmuscles.site
       - key: SITE_URL                # used in canonical links and the sitemap
         value: https://trainyourmuscles.site
-      # secrets and IDs: Render asks for these when the blueprint is created (never commit them)
-      - key: CEREBRAS_API_KEY
+      # the AI coach: Groq's free tier (OpenAI-compatible). The coach is hidden until AI_API_KEY is set.
+      # Limits per visitor and per day are in server.mjs (AI_PER_MINUTE, AI_PER_VISITOR_DAY, AI_DAILY_CAP).
+      - key: AI_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: AI_MODEL
+        value: openai/gpt-oss-120b
+      # secrets and IDs: set them in Render → Environment (never commit them)
+      - key: AI_API_KEY              # gsk_... from console.groq.com → API Keys
         sync: false
-      - key: OPENAI_API_KEY
+      - key: OPENAI_API_KEY          # optional; leave empty so the coach can't run up an OpenAI bill
         sync: false
       - key: POSTHOG_KEY             # phc_... from PostHog → Project settings
         sync: false
-      - key: POSTHOG_HOST            # https://us.i.posthog.com, or https://eu.i.posthog.com for an EU project
-        value: https://us.i.posthog.com
+      - key: POSTHOG_HOST            # this project is on PostHog's EU cloud (use https://us.i.posthog.com for a US project)
+        value: https://eu.i.posthog.com
       - key: GA_ID                   # G-... from Google Analytics → Admin → Data streams
         sync: false
