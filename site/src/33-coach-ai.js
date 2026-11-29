@@ -36,9 +36,6 @@ async function aiPost(path,body){const r=await fetch(path,{method:'POST',headers
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{say:r.status===429&&j.say||''});return j;} // say: the coach's line when a usage limit is hit
 function aiCatalog(){return {groups:Object.values(GROUPS).map(g=>({k:g.key,name:g.name,parts:g.parts})),
   exercises:Object.values(EXS).map(e=>({k:e.key,name:e.name,group:e.group,part:e.part,eq:e.eq}))};}
-// generation speed and Cerebras's own time first; the round trip (mostly network) last
-function speedTag(t){if(!t||!t.cerebras)return '';const c=t.cerebras,s=ms=>(ms/1000).toFixed(2)+' s';
-  return `⚡ Cerebras ${c.model}`+(c.tps?` · ${c.tps.toLocaleString('en-US')} tokens/s`:'')+(c.modelMs?` · model ${s(c.modelMs)}`:'')+` · round trip ${s(c.ms)}`+(t.decisions?` · OpenAI Decisions ${s(t.decisions.ms)}`:'');}
 
 // ---- voice: speak to the coach (Chrome's speech recognition), hear the answers (speech synthesis)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -63,7 +60,7 @@ async function planFromText(text){if(AI.busy||!text)return;AI.busy=true;syncPlan
   finally{AI.busy=false;syncPlanBtn();}}
 // the plan goes in as the group's first tab ("For you"), next to the standard plans
 function useAIPlan(res){const base=GROUPS[res.group];if(!base)return;
-  const plan={name:res.name||'For you',who:'Made for you · about '+(res.minutes||45)+' min',why:[res.say,res.why].filter(Boolean).join(' '),items:res.items.map(i=>[i.ex,i.sets,i.rest]),ai:speedTag(res.t)};
+  const plan={name:res.name||'For you',who:'Made for you · about '+(res.minutes||45)+' min',why:[res.say,res.why].filter(Boolean).join(' '),items:res.items.map(i=>[i.ex,i.sets,i.rest])};
   SES.group={...base,plans:[plan,...base.plans]};SES.plan=plan;SES.i=0;SES.done=new Set();
   chipsEl.hidden=true;bubble.classList.remove('ask');say('',false);$('#skip').hidden=true;$('#aiIn').value='';setFlow('plan');showPlan(true);}
 $('#aiAsk').addEventListener('submit',e=>{e.preventDefault();planFromText($('#aiIn').value.trim());});
@@ -102,7 +99,6 @@ function renderAnswer(q,res,e){const F=e.forms,pc=p=>Math.round(p.p*100),nm=v=>v
   if(res.mistake&&F[res.mistake])act.push(`<button class="lnk" data-ca="good">Right way only</button>`,`<button class="lnk" data-ca="explain">Why it matters</button>`);
   if(res.swap&&EXS[res.swap])act.push(`<button class="lnk go" data-ca="swap" data-x="${esc(res.swap)}">Switch to ${esc(EXS[res.swap].name.toLowerCase())} →</button>`);
   if(act.length)h+=`<div class="acts">${act.join('')}</div>`;
-  const c=res.t&&res.t.cerebras;if(c)h+=`<p class="speed" title="${esc(speedTag(res.t))}">⚡ Cerebras · ${c.tps?c.tps.toLocaleString('en-US')+' tokens/s · ':''}${((c.modelMs||c.ms)/1000).toFixed(2)} s</p>`;
   $('#caLog').innerHTML=h;$('#caSugg').hidden=true;}
 // swap the current exercise for another in today's plan (a copy: the standard plans stay as they are)
 function swapTo(k){if(!EXS[k])return;const p=SES.plan;

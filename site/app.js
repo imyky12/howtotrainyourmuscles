@@ -3819,9 +3819,6 @@ async function aiPost(path,body){const r=await fetch(path,{method:'POST',headers
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{say:r.status===429&&j.say||''});return j;} // say: the coach's line when a usage limit is hit
 function aiCatalog(){return {groups:Object.values(GROUPS).map(g=>({k:g.key,name:g.name,parts:g.parts})),
   exercises:Object.values(EXS).map(e=>({k:e.key,name:e.name,group:e.group,part:e.part,eq:e.eq}))};}
-// generation speed and Cerebras's own time first; the round trip (mostly network) last
-function speedTag(t){if(!t||!t.cerebras)return '';const c=t.cerebras,s=ms=>(ms/1000).toFixed(2)+' s';
-  return `⚡ Cerebras ${c.model}`+(c.tps?` · ${c.tps.toLocaleString('en-US')} tokens/s`:'')+(c.modelMs?` · model ${s(c.modelMs)}`:'')+` · round trip ${s(c.ms)}`+(t.decisions?` · OpenAI Decisions ${s(t.decisions.ms)}`:'');}
 
 // ---- voice: speak to the coach (Chrome's speech recognition), hear the answers (speech synthesis)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -3846,7 +3843,7 @@ async function planFromText(text){if(AI.busy||!text)return;AI.busy=true;syncPlan
   finally{AI.busy=false;syncPlanBtn();}}
 // the plan goes in as the group's first tab ("For you"), next to the standard plans
 function useAIPlan(res){const base=GROUPS[res.group];if(!base)return;
-  const plan={name:res.name||'For you',who:'Made for you · about '+(res.minutes||45)+' min',why:[res.say,res.why].filter(Boolean).join(' '),items:res.items.map(i=>[i.ex,i.sets,i.rest]),ai:speedTag(res.t)};
+  const plan={name:res.name||'For you',who:'Made for you · about '+(res.minutes||45)+' min',why:[res.say,res.why].filter(Boolean).join(' '),items:res.items.map(i=>[i.ex,i.sets,i.rest])};
   SES.group={...base,plans:[plan,...base.plans]};SES.plan=plan;SES.i=0;SES.done=new Set();
   chipsEl.hidden=true;bubble.classList.remove('ask');say('',false);$('#skip').hidden=true;$('#aiIn').value='';setFlow('plan');showPlan(true);}
 $('#aiAsk').addEventListener('submit',e=>{e.preventDefault();planFromText($('#aiIn').value.trim());});
@@ -3885,7 +3882,6 @@ function renderAnswer(q,res,e){const F=e.forms,pc=p=>Math.round(p.p*100),nm=v=>v
   if(res.mistake&&F[res.mistake])act.push(`<button class="lnk" data-ca="good">Right way only</button>`,`<button class="lnk" data-ca="explain">Why it matters</button>`);
   if(res.swap&&EXS[res.swap])act.push(`<button class="lnk go" data-ca="swap" data-x="${esc(res.swap)}">Switch to ${esc(EXS[res.swap].name.toLowerCase())} →</button>`);
   if(act.length)h+=`<div class="acts">${act.join('')}</div>`;
-  const c=res.t&&res.t.cerebras;if(c)h+=`<p class="speed" title="${esc(speedTag(res.t))}">⚡ Cerebras · ${c.tps?c.tps.toLocaleString('en-US')+' tokens/s · ':''}${((c.modelMs||c.ms)/1000).toFixed(2)} s</p>`;
   $('#caLog').innerHTML=h;$('#caSugg').hidden=true;}
 // swap the current exercise for another in today's plan (a copy: the standard plans stay as they are)
 function swapTo(k){if(!EXS[k])return;const p=SES.plan;
@@ -4207,7 +4203,7 @@ async function liveEnd(){const L=LIVE;if(L.phase!=='run'&&L.phase!=='load')retur
   const local=!n?(sq?'No reps counted. Turn about 45° to the camera, keep head to feet in view, and squat a little deeper than feels normal.':'No reps counted. Keep your whole body in view, hold the start position a second, then move through the full range.'):
     top?`${good} of ${n} reps clean. Most common: ${FORMS[top].btn.toLowerCase()} (${cnt[top]} of ${n}). ${FORMS[top].fix}`:`All ${n} reps clean.`+(sq?` Deepest: ${depthTxt(best).toLowerCase()}.`:'')+' Add a little weight or a few reps next set.';
   const lines=Object.keys(cnt).map(k=>`<li class="bad">${esc(FORMS[k].btn)} × ${cnt[k]}</li>`).join('')+(good?`<li class="ok">Clean × ${good}</li>`:'');
-  $('#lvBody').innerHTML=`<h3>${n?`${n} rep${n>1?'s':''} · ${good} good`:'No reps yet'}</h3>${n?`<ol class="lreps">${lines}</ol>`:''}<p class="a" id="lvSum">${esc(local)}</p><p class="speed" id="lvSpeed" hidden></p>`;
+  $('#lvBody').innerHTML=`<h3>${n?`${n} rep${n>1?'s':''} · ${good} good`:'No reps yet'}</h3>${n?`<ol class="lreps">${lines}</ol>`:''}<p class="a" id="lvSum">${esc(local)}</p>`;
   $('#lvRow').innerHTML=(top?`<button class="tg on" data-l="fix" data-f="${top}">Show me the fix</button>`:'')+`<button class="tg${top?'':' on'}" data-l="again">Another set</button><button class="tg" data-l="close">Done</button>`;
   renderLive();if(!n)return;
   const note=`${EX.name}: ${good} of ${n} reps clean`+(top?`; ${FORMS[top].btn.toLowerCase()} on ${cnt[top]}`:'')+` (camera check)`;
@@ -4220,7 +4216,6 @@ async function liveEnd(){const L=LIVE;if(L.phase!=='run'&&L.phase!=='load')retur
         knees_in_cm:r.cave===null?null:Math.round(r.cave),down_s:+(r.tB-r.t0).toFixed(1),up_s:+(r.t1-r.tB).toFixed(1)}}:anyRepData(r))});
     if(L.phase!=='done'||EX!==e)return;
     $('#lvSum').textContent=res.say||local;$('#lvSum').classList.remove('muted');
-    const c=res.t&&res.t.cerebras;if(c){$('#lvSpeed').hidden=false;$('#lvSpeed').textContent=`⚡ Cerebras · ${c.tps?c.tps.toLocaleString('en-US')+' tokens/s · ':''}${((c.modelMs||c.ms)/1000).toFixed(2)} s`;}
     if(res.focus)$('#lvSum').insertAdjacentHTML('afterend',`<p class="focus">Next set: <b>${esc(res.focus)}</b></p>`);
     memNote(res.remember||note,{ex:e.key});lvSay(res.say||local);}
   catch(err){console.warn('[form]',err);if(L.phase==='done'){$('#lvSum').classList.remove('muted');memNote(note,{ex:e.key});lvSay(local);}}}

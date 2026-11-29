@@ -27,7 +27,7 @@ Live at https://trainyourmuscles.site. Hosting (Render), the domain, PostHog, Go
 
 - **Plan from a sentence:** at "What are we training today?", type or say "legs, sore knee, 30 minutes". Cerebras builds the plan from the 55 exercises (strict JSON, so only exercises the gym can show) and it opens as the "For you" tab.
 - **Ask the coach at the station:** "Ask coach" in the exercise tools. "My knees hurt on this" → the matching mistake plays next to the right way, with the measured numbers, the fix, and a swap if you need one. Red flags (sharp pain, numbness, swelling) get "stop and see a physio".
-- **Who does what:** Cerebras (`gpt-oss-120b`) writes everything the coach says; the speed line under each answer shows its time and tokens/s. OpenAI Decisions (`gpt-6-luna`, optional) makes the bounded calls: which mistake matches, red-flag probability, body area; its probabilities show as "The coach’s read". Without an OpenAI key, Cerebras makes those calls too.
+- **Who does what:** a fast chat model (`gpt-oss-120b` on Groq or Cerebras, see `AI_URL`) writes everything the coach says. Visitors see only the coach's words (no model names or timings); the server log keeps the timings. OpenAI Decisions (`gpt-6-luna`, optional) makes the bounded calls: which mistake matches, red-flag probability, body area; its probabilities show as "The coach’s read". Without an OpenAI key, Cerebras makes those calls too.
 - **Memory:** sessions and what you told the coach stay in the browser (localStorage); the coach greets you with them and plans around them. "Coach’s memory" shows and forgets it.
 - **Code:** `server.mjs` (keys, prompts, schemas; no dependencies), `site/src/33-coach-ai.js` (UI, voice, memory).
 
