@@ -1,0 +1,36 @@
+{
+  "say": "We'll hit glutes and hamstrings, skip heavy knee work because your knee's sore, focusing on hip hinges and calves.",
+  "name": "Glute Hamstring Circuit",
+  "why": "Targets posterior chain while protecting the knee with hip‑hinge and calf work.",
+  "minutes": 30,
+  "group": "legs",
+  "items": [
+    {
+      "ex": "hipThrust",
+      "sets": "3 × 8–12",
+      "rest": "90 s"
+    },
+    {
+      "ex": "rdl",
+      "sets": "3 × 8–12",
+      "rest": "90 s"
+    },
+    {
+      "ex": "legCurl",
+      "sets": "3 × 10–15",
+      "rest": "60 s"
+    },
+    {
+      "ex": "standCalf",
+      "sets": "3 × 12–15",
+      "rest": "60 s"
+    },
+    {
+      "ex": "seatCalf",
+      "sets": "3 × 12–15",
+      "rest": "60 s"
+    }
+  ],
+  "pain_area": "knee",
+  "remember": "Knee gets sore on heavy quad exercises"
+}

@@ -1,3 +1,10 @@
 .env
 node_modules/
 tests/out/
+
+# promo video (Remotion): dependencies, captured footage, music candidates and renders stay local
+promo/node_modules/
+promo/out/
+promo/public/footage/
+promo/public/music-candidates/
+promo/public/music.mp3
