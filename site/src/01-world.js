@@ -13,7 +13,7 @@ for(const s of[-1,1])box(.08,DOOR.h,.42,M.steel,s*(DOOR.half-.04),DOOR.h/2,0,sce
 box(DOOR.half*2,.1,.42,M.steel,0,DOOR.h-.05,0,scene);
 const doorL=box(.7,3.45,.05,M.glass,-.35,1.73,.12,scene,false), doorR=box(.7,3.45,.05,M.glass,.35,1.73,.12,scene,false);
 for(const d of[doorL,doorR]){const h=box(.03,.5,.05,M.steel,0,-.1,.04,d,false);h.position.x=d===doorL?.3:-.3;}
-const signMat=new THREE.MeshStandardMaterial({color:0x111111,emissive:0xff2b1c,emissiveIntensity:2.2,emissiveMap:signTex('MUSCLE HOUSE','#ffffff','#000000','900 170px Archivo Narrow, Arial Narrow, Impact, sans-serif')});
+const signMat=new THREE.MeshStandardMaterial({color:0x111111,emissive:0xff2b1c,emissiveIntensity:2.2,emissiveMap:signTex('TRAIN YOUR MUSCLES','#ffffff','#000000','900 170px Archivo Narrow, Arial Narrow, Impact, sans-serif')});
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),signMat);sign.position.set(0,5.2,.23);scene.add(sign);
 const signLight=new THREE.PointLight(0xff3020,6,10,1.6);signLight.position.set(0,5,1.6);scene.add(signLight);
 const openSign=new THREE.Mesh(new THREE.PlaneGeometry(.9,.32),new THREE.MeshStandardMaterial({color:0x111111,emissive:0x35d69a,emissiveIntensity:1.8,emissiveMap:signTex('OPEN 24/7','#ffffff','#000000','800 120px Archivo Narrow, Arial Narrow, sans-serif',512,180)}));

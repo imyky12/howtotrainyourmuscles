@@ -44,7 +44,7 @@ const wallT=ctex(512,512,(g,w,h)=>{noise(g,w,h,10,'#bdb9b2');},6,2);
 const brickT=ctex(512,512,(g,w,h)=>{g.fillStyle='#2a201d';g.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<8;c++){const o=r%2?32:0;const v=40+Math.random()*25|0;g.fillStyle=`rgb(${v+30},${v},${v-6})`;g.fillRect(c*64+o+2,r*32+2,60,28);}},6,3);
 const asphaltT=ctex(512,512,(g,w,h)=>{noise(g,w,h,30,'#202226');},10,10);
 const paveT=ctex(256,256,(g,w,h)=>{noise(g,w,h,16,'#4a4c50');g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=3;g.strokeRect(0,0,w,h);},14,2);
-function signTex(text,fg,bg,font,w=1024,h=256){return ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+6);},1,1);}
+function signTex(text,fg,bg,font,w=1024,h=256){return ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;const tw=g.measureText(text).width;if(tw>w*.92)g.font=font.replace(/(\d+)px/,(_,p)=>Math.floor(p*w*.92/tw)+'px'); /* shrink to fit */g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+6);},1,1);}
 const muralT=ctex(2048,512,(g,w,h)=>{g.fillStyle='#16181b';g.fillRect(0,0,w,h);
   g.fillStyle='#d6261e';g.beginPath();g.moveTo(0,h);g.lineTo(w*.18,0);g.lineTo(w*.26,0);g.lineTo(w*.08,h);g.fill();
   g.fillStyle='#f2f2f2';g.font='900 230px Archivo Narrow, Arial Narrow, Impact, sans-serif';g.textBaseline='middle';g.fillText('CARDIO',w*.3,h*.52);

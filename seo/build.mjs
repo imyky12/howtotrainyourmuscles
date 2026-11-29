@@ -44,7 +44,12 @@ function page({path, title: t, desc, body, ld = [], crumbs = []}) {
 <meta property="og:title" content="${esc(t)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${ORIGIN}/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Is your form hurting you? A 3D lifter squatting with the right form next to the same squat with the knees caving in, muscles lit up. trainyourmuscles.site">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${ORIGIN}/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Figtree:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="/pages.css">
@@ -118,8 +123,8 @@ ${plans.length ? `<section><h2>Workouts with the ${esc(e.name.toLowerCase())}</h
 // ---------------------------------------------------------------- one muscle group
 function groupPage(g) {
   const ex = inGroup(g);
-  const t = `${g.name} Exercises: ${ex.length} Best Moves, Proper Form & Workout Plans | ${BRAND}`;
-  const desc = clip(`The ${ex.length} best ${g.name.toLowerCase()} exercises (${g.sub}) with step-by-step form, the common mistakes, ` +
+  const t = `${g.name} Exercises: The Best Moves, Proper Form & Workout Plans | ${BRAND}`;
+  const desc = clip(`The best ${g.name.toLowerCase()} exercises (${g.sub}) with step-by-step form, the common mistakes, ` +
     `and ready-made ${g.name.toLowerCase()} workouts with sets, reps and rest: ${list(ex.slice(0, 4).map(e => e.name.toLowerCase()))} and more.`, 158);
   const area = e => [].concat(g.areaOf[e.key] || e.part);
   const parts = g.parts.length ? g.parts : [...new Set(ex.flatMap(area))];
@@ -127,7 +132,7 @@ function groupPage(g) {
   const body = `<article>
 <p class="eyebrow">Muscle group</p>
 <h1>${esc(g.name)} exercises</h1>
-<p class="lead">${esc(g.line)} Here are the ${ex.length} best ${esc(g.name.toLowerCase())} exercises, covering the ${esc(g.sub)}, each with step-by-step form and the mistakes to avoid.</p>
+<p class="lead">${esc(g.line)} Here are the best ${esc(g.name.toLowerCase())} exercises, covering the ${esc(g.sub)}, each with step-by-step form and the mistakes to avoid.</p>
 <div class="ctas">${cta(`/?muscle=${g.key}`, `Start ${esc(g.name.toLowerCase())} day in 3D →`, 'The coach walks you through today’s plan, exercise by exercise')}</div>
 ${byPart.map(([p, a]) => `<section><h2>${esc(p)}</h2><ul class="cards">${a.map(exCard).join('')}</ul></section>`).join('\n')}
 <section><h2>${esc(g.name)} workout plans</h2>
@@ -144,12 +149,12 @@ ${g.plans.map(p => `<div class="plan" id="${slug(p.name)}"><h3>${esc(p.name)} <s
 
 // ---------------------------------------------------------------- the library
 function libraryPage() {
-  const t = `Gym Exercise Library: How to Do ${exercises.length} Exercises With Proper Form | ${BRAND}`;
-  const desc = `Step-by-step guides to ${exercises.length} gym exercises for ${list(groups.map(g => g.name.toLowerCase()))}: proper form, the common mistakes and how to fix them, with every move shown in 3D.`;
+  const t = `Gym Exercise Library: How to Do Every Exercise With Proper Form | ${BRAND}`;
+  const desc = `Step-by-step guides to gym exercises for ${list(groups.map(g => g.name.toLowerCase()))}: proper form, the common mistakes and how to fix them, with every move shown in 3D.`;
   const body = `<article>
 <p class="eyebrow">Exercise library</p>
 <h1>How to do every exercise in the gym</h1>
-<p class="lead">${exercises.length} exercises across ${groups.length} muscle groups. Each guide covers the right form step by step, the muscles it works, and the mistakes people make, with what each one costs you and how to fix it.</p>
+<p class="lead">Every muscle group, every major exercise. Each guide covers the right form step by step, the muscles it works, and the mistakes people make, with what each one costs you and how to fix it.</p>
 <div class="ctas">${cta('/', 'Walk into the 3D gym →', 'Pick a muscle, and the coach builds today’s plan')}</div>
 ${groups.map(g => `<section><h2><a href="${grUrl(g)}">${esc(g.name)}</a> <small>${esc(g.sub)}</small></h2><ul class="cards">${inGroup(g).map(exCard).join('')}</ul></section>`).join('\n')}
 </article>`;
