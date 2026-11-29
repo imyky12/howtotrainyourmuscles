@@ -6,7 +6,7 @@ The site is one Node server (`server.mjs`): it serves `site/` and the AI coach, 
 ## 1. Render (hosting)
 
 1. render.com → sign in with GitHub → **New → Blueprint** → choose `imyky12/howtotrainyourmuscles`.
-   It reads `render.yaml` and creates the `train-your-muscles` web service (Starter plan, about $7/month).
+   It reads `render.yaml` and creates the `train-your-muscles` web service (free plan for now; it sleeps after 15 minutes idle. Upgrade to Starter, about $7/month, under Settings → Instance Type to keep it always on).
 2. It asks for the values marked `sync: false`:
    - `CEREBRAS_API_KEY`, `OPENAI_API_KEY`: the same keys as in your local `.env`.
    - `POSTHOG_KEY`, `GA_ID`: from steps 3 and 4 (leave blank for now and add them later under **Environment**; saving redeploys).
