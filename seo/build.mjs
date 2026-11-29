@@ -47,7 +47,7 @@ function page({path, title: t, desc, body, ld = [], crumbs = []}) {
 <meta property="og:image" content="${ORIGIN}/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Train Your Muscles: a 3D gym at night with the headline Your muscles called. They want a plan.">
+<meta property="og:image:alt" content="Is your form hurting you? A 3D lifter squatting with the right form next to the same squat with the knees caving in, muscles lit up. trainyourmuscles.site">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${ORIGIN}/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
