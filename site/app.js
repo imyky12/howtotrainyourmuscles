@@ -3816,7 +3816,7 @@ function coachHello(){const def='Evening! Gym’s all ours. What are we training
 
 // ---- talking to the server
 async function aiPost(path,body){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{say:r.status===429&&j.say||''});return j;} // say: the coach's line when a usage limit is hit
 function aiCatalog(){return {groups:Object.values(GROUPS).map(g=>({k:g.key,name:g.name,parts:g.parts})),
   exercises:Object.values(EXS).map(e=>({k:e.key,name:e.name,group:e.group,part:e.part,eq:e.eq}))};}
 // generation speed and Cerebras's own time first; the round trip (mostly network) last
@@ -3842,7 +3842,7 @@ async function planFromText(text){if(AI.busy||!text)return;AI.busy=true;syncPlan
   try{const res=await aiPost('/api/plan',{text,memory:memSummary(),...aiCatalog()});
     if(res.remember)memNote(res.remember,{area:res.pain_area});
     useAIPlan(res);speak(res.say);}
-  catch(e){console.warn('[coach]',e);say('I couldn’t reach my notes just now. Pick a muscle below and we’ll go.');}
+  catch(e){console.warn('[coach]',e);say(e.say?e.say+' Pick a muscle below and we’ll go.':'I couldn’t reach my notes just now. Pick a muscle below and we’ll go.');}
   finally{AI.busy=false;syncPlanBtn();}}
 // the plan goes in as the group's first tab ("For you"), next to the standard plans
 function useAIPlan(res){const base=GROUPS[res.group];if(!base)return;
@@ -3870,6 +3870,7 @@ async function askCoach(text){if(AI.busy||!text||!EX)return;track('coach_asked',
     renderAnswer(text,res,e);speak(res.say);
     if(res.mistake&&FORMS[res.mistake])setForm(res.mistake); // the split screen: the right way next to the mistake they described
   }catch(err){console.warn('[coach]',err);AI.lastQ=text; // usually the network: one tap sends the same question again
+    if(err.say){$('#caLog').innerHTML=`<p class="q">“${esc(text)}”</p><p class="a">${esc(err.say)}</p>`;return;} // a usage limit: no retry button
     $('#caLog').innerHTML=`<p class="q">“${esc(text)}”</p><p class="a">My connection dropped for a second there.</p><div class="row"><button class="tg on" data-ca="retry">↻ Ask again</button></div>`;}
   finally{AI.busy=false;}}
 // the answer, then (only when a mistake matched) one compact "coach's read", then small text actions and a one-line speed tag

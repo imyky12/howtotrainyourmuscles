@@ -8,7 +8,9 @@ The site is one Node server (`server.mjs`): it serves `site/` and the AI coach, 
 1. render.com → sign in with GitHub → **New → Blueprint** → choose `imyky12/howtotrainyourmuscles`.
    It reads `render.yaml` and creates the `train-your-muscles` web service (free plan for now; it sleeps after 15 minutes idle. Upgrade to Starter, about $7/month, under Settings → Instance Type to keep it always on).
 2. It asks for the values marked `sync: false`:
-   - `CEREBRAS_API_KEY`, `OPENAI_API_KEY`: the same keys as in your local `.env`.
+   - `AI_API_KEY`: the AI coach key. The blueprint points the coach at Groq's free tier (`AI_URL`, `AI_MODEL`), so this is a
+     `gsk_...` key from console.groq.com → API Keys. Leave it empty and the coach button simply stays hidden.
+   - `OPENAI_API_KEY`: leave empty (it is optional, and a public site could run up the bill).
    - `POSTHOG_KEY`, `GA_ID`: from steps 3 and 4 (leave blank for now and add them later under **Environment**; saving redeploys).
 3. Wait for the first deploy, then open the `https://train-your-muscles-xxxx.onrender.com` address it gives you.
    (Once the domain works, that address redirects to `trainyourmuscles.site`.)
@@ -50,6 +52,13 @@ a code change. Nothing is sent when you run the site locally, or from pages open
 4. **URL inspection** → paste `https://trainyourmuscles.site/exercises` → **Request indexing**. Do the same for the 7
    `/muscles/...` pages and your most important exercises.
 5. GA4 **Admin → Search Console links** → link it, so search queries show up in Analytics too.
+
+## The AI coach and its limits
+
+Every coach call (plan, answer, greeting, form summary) counts against three limits, so the free quota (or a paid bill) can't
+be drained: `AI_PER_MINUTE` (default 6) and `AI_PER_VISITOR_DAY` (40) per visitor, and `AI_DAILY_CAP` (600) for the whole site per
+day (UTC). Over a limit, the coach says so politely and the rest of the app carries on. If the provider's own quota runs out,
+visitors get the same polite line. To use Cerebras again, delete `AI_URL` and `AI_MODEL` and put a Cerebras key in `AI_API_KEY`.
 
 ## 6. After launch
 

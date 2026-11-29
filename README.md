@@ -10,7 +10,7 @@ A 3D gym in the browser. You walk in, tell Coach Rana what you're training, and 
 ## Run it
 
 ```
-cp .env.example .env      # put your CEREBRAS_API_KEY in it (OPENAI_API_KEY is optional)
+cp .env.example .env      # put your CEREBRAS_API_KEY (or AI_API_KEY + AI_URL + AI_MODEL for Groq) in it; OPENAI_API_KEY is optional
 node server.mjs
 ```
 
